@@ -16,7 +16,7 @@ typedef enum {
         FAILURE
 } builtins_status_e;
 
-static builtins_status_e bltn_cat(int argc, char* args[])
+static builtins_status_e cat(int argc, char* args[])
 {
         DEBUG_NAME("CAT");
 
@@ -43,7 +43,7 @@ static builtins_status_e bltn_cat(int argc, char* args[])
         return SUCCESS;
 }
 
-static builtins_status_e bltn_cd(int argc, char* args[])
+static builtins_status_e cd(int argc, char* args[])
 {
         DEBUG_NAME("CD");
         if (argc != 2) {
@@ -59,7 +59,7 @@ static builtins_status_e bltn_cd(int argc, char* args[])
         return SUCCESS;
 }
 
-static builtins_status_e bltn_ls(int argc, char* args[])
+static builtins_status_e ls(int argc, char* args[])
 {
         DEBUG_NAME("LS");
         if (argc != 1) {
@@ -70,7 +70,7 @@ static builtins_status_e bltn_ls(int argc, char* args[])
         DIR* dirp = opendir(".");
 
         if (!dirp) {
-                perror("builtins opendir");
+                perror("ls opendir");
                 return FAILURE;
         }
 
@@ -84,20 +84,51 @@ static builtins_status_e bltn_ls(int argc, char* args[])
         return SUCCESS;
 }
 
+static builtins_status_e echo(int argc, char* args[])
+{
+        if (argc < 1) {
+                fprintf(stderr, "echo: Invalid args.\n");
+                return FAILURE;
+        }
+
+        if (argc == 1) {
+                puts("");
+                return SUCCESS;
+        }
+
+        if (*(args[1]) == '\"') {
+                ++(args[1]);
+
+                if (*(args[argc - 1] + strlen(args[argc - 1]) - 1) == '\"')
+                        *(args[argc - 1] + strlen(args[argc - 1])) = '\b';
+        }
+
+        for (size_t i = 1; i < argc; ++i)
+                printf("%s ", args[i]);
+        puts("");
+
+        return SUCCESS;
+}
+
 int bltn_run(int argc, char* args[])
 {
         if (strncmp("ls", *args, 2) == 0) {
-                bltn_ls(argc, args);
+                ls(argc, args);
                 return 1;
         }
 
         if (strncmp("cd", *args, 2) == 0) {
-                bltn_cd(argc, args);
+                echo(argc, args);
                 return 1;
         }
 
         if (strncmp("cat", *args, 3) == 0) {
-                bltn_cat(argc, args);
+                cat(argc, args);
+                return 1;
+        }
+
+        if (strncmp("echo", *args, 4) == 0) {
+                echo(argc, args);
                 return 1;
         }
 

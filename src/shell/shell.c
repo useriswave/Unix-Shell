@@ -41,8 +41,16 @@ void sh_start()
                         return;
                 }
 
-                if (!bltn_run(uargs.size, uargs.args)) {
+                bltn_status_e status = bltn_run(&uargs);
+
+                switch (status) {
+                case FAILURE:
+                        fprintf(stderr, "An error occurred. Please try again.\n");
+                        break;
+                case NOT_FOUND:
                         exec_from_path(uargs.size, uargs.args);
+                        break;
+                default:;
                 }
 
                 inp_cleanup(line, &uargs);

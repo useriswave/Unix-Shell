@@ -1,32 +1,25 @@
 #include "builtins.h"
 
 #include <dirent.h>
-#include <stdbool.h>
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
 #define DEBUG_NAME(name) (printf("------------------------------RUNNING %s------------------------------\n", name))
 
-#define READONLY ("r")
 #define MAX_BUFF_SIZE 256
+#define READONLY ("r")
 
-typedef enum {
-        SUCCESS,
-        FAILURE
-} builtins_status_e;
-
-static builtins_status_e cat(int argc, char* args[])
+static bltn_status_e cat(const userargs_t* uargs)
 {
-        DEBUG_NAME("CAT");
-
-        if (argc < 2) {
+        if (uargs->size < 2) {
                 fprintf(stderr, "cat: Invalid args.\n");
                 return FAILURE;
         }
 
-        for (int i = 1; i < argc; ++i) {
-                FILE* fptr = fopen(args[i], READONLY);
+        for (int i = 1; i < uargs->size; ++i) {
+                FILE* fptr = fopen(uargs->args[i], READONLY);
 
                 if (!fptr) {
                         perror("bltn fopen");
@@ -43,15 +36,14 @@ static builtins_status_e cat(int argc, char* args[])
         return SUCCESS;
 }
 
-static builtins_status_e cd(int argc, char* args[])
+static bltn_status_e cd(const userargs_t* uargs)
 {
-        DEBUG_NAME("CD");
-        if (argc != 2) {
+        if (uargs->size != 2) {
                 fprintf(stderr, "cd: Invalid args.\n");
                 return FAILURE;
         }
 
-        if (chdir(args[1]) < 0) {
+        if (chdir(uargs->args[1]) < 0) {
                 perror("chdir");
                 return FAILURE;
         }
@@ -59,10 +51,9 @@ static builtins_status_e cd(int argc, char* args[])
         return SUCCESS;
 }
 
-static builtins_status_e ls(int argc, char* args[])
+static bltn_status_e ls(const userargs_t* uargs)
 {
-        DEBUG_NAME("LS");
-        if (argc != 1) {
+        if (uargs->size != 1) {
                 fprintf(stderr, "ls: Invalid args.\n");
                 return FAILURE;
         }
@@ -74,63 +65,92 @@ static builtins_status_e ls(int argc, char* args[])
                 return FAILURE;
         }
 
+        errno = 0;
+
         struct dirent* entry = NULL;
         while ((entry = readdir(dirp))) {
                 if (*entry->d_name != '.')
                         printf("%s\n", entry->d_name);
         }
 
+        if (errno != 0) {
+                perror("readdir");
+                return FAILURE;
+        }
+
         closedir(dirp);
         return SUCCESS;
 }
 
-static builtins_status_e echo(int argc, char* args[])
+static bltn_status_e echo(const userargs_t* uargs)
 {
-        if (argc < 1) {
+        if (uargs->size < 1) {
                 fprintf(stderr, "echo: Invalid args.\n");
                 return FAILURE;
         }
 
-        if (argc == 1) {
+        if (uargs->size == 1) {
                 puts("");
                 return SUCCESS;
         }
 
-        if (*(args[1]) == '\"') {
-                ++(args[1]);
+        if (*(uargs->args[1]) == '\"') {
+                ++(uargs->args[1]);
 
-                if (*(args[argc - 1] + strlen(args[argc - 1]) - 1) == '\"')
-                        *(args[argc - 1] + strlen(args[argc - 1])) = '\b';
+                if (*(uargs->args[uargs->size - 1] + strlen(uargs->args[uargs->size - 1]) - 1) == '\"')
+                        *(uargs->args[uargs->size - 1] + strlen(uargs->args[uargs->size - 1])) = '\b';
         }
 
-        for (size_t i = 1; i < argc; ++i)
-                printf("%s ", args[i]);
+        for (size_t i = 1; i < uargs->size; ++i)
+                printf("%s ", uargs->args[i]);
         puts("");
 
         return SUCCESS;
 }
 
-int bltn_run(int argc, char* args[])
+static bltn_status_e pwd(const userargs_t* uargs)
 {
-        if (strncmp("ls", *args, 2) == 0) {
-                ls(argc, args);
-                return 1;
+        if (uargs->size != 1) {
+                return FAILURE;
         }
 
-        if (strncmp("cd", *args, 2) == 0) {
-                echo(argc, args);
-                return 1;
+        char cwd[MAX_BUFF_SIZE];
+
+        if (!getcwd(cwd, sizeof cwd)) {
+                perror("pwd getcwd");
+                return FAILURE;
         }
 
-        if (strncmp("cat", *args, 3) == 0) {
-                cat(argc, args);
-                return 1;
+        printf("%s\n", cwd);
+        return SUCCESS;
+}
+
+bltn_status_e bltn_run(const userargs_t* uargs)
+{
+        if (strncmp("ls", *uargs->args, 2) == 0) {
+                DEBUG_NAME("LS");
+                return ls(uargs) == FAILURE ? FAILURE : FOUND;
         }
 
-        if (strncmp("echo", *args, 4) == 0) {
-                echo(argc, args);
-                return 1;
+        if (strncmp("cd", *uargs->args, 2) == 0) {
+                DEBUG_NAME("CD");
+                return cd(uargs) == FAILURE ? FAILURE : FOUND;
         }
 
-        return 0;
+        if (strncmp("cat", *uargs->args, 3) == 0) {
+                DEBUG_NAME("CAT");
+                return cat(uargs) == FAILURE ? FAILURE : FOUND;
+        }
+
+        if (strncmp("echo", *uargs->args, 4) == 0) {
+                DEBUG_NAME("ECHO");
+                return echo(uargs) == FAILURE ? FAILURE : FOUND;
+        }
+
+        if (strncmp("pwd", *uargs->args, 3) == 0) {
+                DEBUG_NAME("PWD");
+                return pwd(uargs) == FAILURE ? FAILURE : FOUND;
+        }
+
+        return NOT_FOUND;
 }

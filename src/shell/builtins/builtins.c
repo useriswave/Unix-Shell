@@ -125,6 +125,27 @@ static bltn_status_e pwd(const userargs_t* uargs)
         return SUCCESS;
 }
 
+static bltn_status_e touch(const userargs_t* uargs)
+{
+        if (uargs->size < 2) {
+                printf("touch: missing file operand(s).\n");
+                return FAILURE;
+        }
+
+        for (size_t i = 0; i < uargs->size; ++i) {
+                FILE* fptr = fopen(uargs->args[i], "a");
+
+                if (!fptr) {
+                        perror("touch fopen");
+                        return FAILURE;
+                }
+
+                fclose(fptr);
+        }
+
+        return SUCCESS;
+}
+
 bltn_status_e bltn_run(const userargs_t* uargs)
 {
         if (strncmp("ls", *uargs->args, 2) == 0) {
@@ -150,6 +171,11 @@ bltn_status_e bltn_run(const userargs_t* uargs)
         if (strncmp("pwd", *uargs->args, 3) == 0) {
                 DEBUG_NAME("PWD");
                 return pwd(uargs) == FAILURE ? FAILURE : FOUND;
+        }
+
+        if (strncmp("touch", *uargs->args, 5) == 0) {
+                DEBUG_NAME("TOUCH");
+                return touch(uargs) == FAILURE ? FAILURE : FOUND;
         }
 
         return NOT_FOUND;

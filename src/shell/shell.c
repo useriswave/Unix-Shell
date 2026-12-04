@@ -9,7 +9,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-static bool exec_from_path(int argc, char* args[])
+static bool exec_from_path(const userargs_t* uargs)
 {
         pid_t pid = fork();
 
@@ -18,7 +18,7 @@ static bool exec_from_path(int argc, char* args[])
                 perror("shell fork");
                 return false;
         case 0:
-                execvp(*args, args);
+                execvp(*uargs->args, uargs->args);
                 break;
         default:
                 wait(NULL);
@@ -48,7 +48,7 @@ void sh_start()
                         fprintf(stderr, "An error occurred. Please try again.\n");
                         break;
                 case NOT_FOUND:
-                        exec_from_path(uargs.size, uargs.args);
+                        exec_from_path(&uargs);
                         break;
                 default:;
                 }

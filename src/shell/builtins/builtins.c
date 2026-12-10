@@ -9,7 +9,6 @@
 #define DEBUG_NAME(name) (printf("------------------------------RUNNING %s------------------------------\n", name))
 
 #define MAX_BUFF_SIZE 256
-#define READONLY ("r")
 
 static bltn_status_e cat(const userargs_t* uargs)
 {
@@ -19,7 +18,7 @@ static bltn_status_e cat(const userargs_t* uargs)
         }
 
         for (int i = 1; i < uargs->size; ++i) {
-                FILE* fptr = fopen(uargs->args[i], READONLY);
+                FILE* fptr = fopen(uargs->args[i], "r");
 
                 if (!fptr) {
                         perror("bltn fopen");
@@ -132,7 +131,7 @@ static bltn_status_e touch(const userargs_t* uargs)
                 return FAILURE;
         }
 
-        for (size_t i = 0; i < uargs->size; ++i) {
+        for (size_t i = 1; i < uargs->size; ++i) {
                 FILE* fptr = fopen(uargs->args[i], "a");
 
                 if (!fptr) {
